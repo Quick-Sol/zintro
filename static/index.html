@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BeatStream | AI Music Recommendation System</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="/static/styles.css?v=8">
+</head>
+<body>
+    <!-- Background Glow Blobs -->
+    <div class="glow-blob blob-1"></div>
+    <div class="glow-blob blob-2"></div>
+    <div class="glow-blob blob-3"></div>
+
+    <!-- Authentication Container (Overlaid) -->
+    <div id="auth-container" class="auth-overlay">
+        <div class="auth-card glass-panel">
+            <div class="auth-header">
+                <div class="logo">
+                    <i data-lucide="music-4" class="logo-icon text-glow-purple"></i>
+                    <span>BeatStream</span>
+                </div>
+                <h2>Discover Your Sound</h2>
+                <p>Login or register to get personalized AI music recommendations.</p>
+            </div>
+            
+            <div class="tabs">
+                <button id="tab-login" class="tab-btn active" onclick="switchAuthTab('login')">Login</button>
+                <button id="tab-register" class="tab-btn" onclick="switchAuthTab('register')">Register</button>
+            </div>
+
+            <form id="auth-form" onsubmit="handleAuthSubmit(event)">
+                <div class="input-group">
+                    <label for="username">Username</label>
+                    <div class="input-wrapper">
+                        <i data-lucide="user"></i>
+                        <input type="text" id="username" required placeholder="Enter username...">
+                    </div>
+                </div>
+                <div class="input-group register-only hidden">
+                    <label for="email">Email Address</label>
+                    <div class="input-wrapper">
+                        <i data-lucide="mail"></i>
+                        <input type="email" id="email" placeholder="e.g. name@domain.com">
+                    </div>
+                </div>
+                <div class="input-group register-only hidden">
+                    <label for="phone">Phone Number</label>
+                    <div class="input-wrapper">
+                        <i data-lucide="phone"></i>
+                        <input type="tel" id="phone" placeholder="e.g. +1 (555) 019-2834">
+                    </div>
+                </div>
+                <div class="input-group">
+                    <label for="password">Password</label>
+                    <div class="input-wrapper">
+                        <i data-lucide="lock"></i>
+                        <input type="password" id="password" required placeholder="Enter password...">
+                    </div>
+                </div>
+                
+                <div id="auth-error" class="error-text hidden"></div>
+                <div id="auth-success" class="success-text hidden"></div>
+
+                <button type="submit" id="auth-submit-btn" class="btn btn-primary btn-full">
+                    <span>Sign In</span>
+                    <i data-lucide="arrow-right"></i>
+                </button>
+
+                <div class="auth-divider">
+                    <span>or</span>
+                </div>
+
+                <button type="button" class="btn btn-secondary btn-full btn-google" onclick="openGoogleModal()">
+                    <svg viewBox="0 0 24 24" width="18" height="18" style="vertical-align: middle; margin-right: 8px;">
+                        <path fill="#EA4335" d="M12 5.04c1.66 0 3.2.57 4.38 1.69l3.27-3.27C17.68 1.54 14.98 1 12 1 7.35 1 3.37 3.65 1.41 7.56l3.89 3.01C6.27 7.74 8.92 5.04 12 5.04z"/>
+                        <path fill="#4285F4" d="M23.49 12.27c0-.81-.07-1.59-.2-2.36H12v4.51h6.43c-.28 1.44-1.09 2.67-2.31 3.49l3.6 2.79c2.1-1.94 3.3-4.8 3.3-8.43z"/>
+                        <path fill="#FBBC05" d="M5.3 14.54c-.24-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29L1.41 6.94C.51 8.74 0 10.74 0 12.86s.51 4.12 1.41 5.92l3.89-3.24z"/>
+                        <path fill="#34A853" d="M12 23c3.24 0 5.97-1.09 7.96-2.96l-3.6-2.79c-1.1.74-2.51 1.18-4.36 1.18-3.08 0-5.73-2.7-6.7-5.51l-3.89 3.01C3.37 20.35 7.35 23 12 23z"/>
+                    </svg>
+                    <span>Continue with Google</span>
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Main Application Container (Hidden initially until logged in) -->
+    <div id="app-container" class="app-layout hidden">
+        <!-- Sidebar Navigation -->
+        <aside class="app-sidebar glass-panel">
+            <div class="sidebar-logo">
+                <i data-lucide="music-4" class="logo-icon text-glow-purple"></i>
+                <span>BeatStream</span>
+            </div>
+
+            <nav class="sidebar-nav">
+                <button class="nav-item active" data-section="dashboard">
+                    <i data-lucide="layout-dashboard"></i>
+                    <span>Dashboard</span>
+                </button>
+                <button class="nav-item" data-section="discover">
+                    <i data-lucide="compass"></i>
+                    <span>Discover Tracks</span>
+                </button>
+                <button class="nav-item" data-section="recommendations">
+                    <i data-lucide="sparkles"></i>
+                    <span>AI Recommender</span>
+                </button>
+                <button class="nav-item" data-section="playlists">
+                    <i data-lucide="music-3"></i>
+                    <span>My Playlists</span>
+                </button>
+                <button class="nav-item" data-section="analytics">
+                    <i data-lucide="bar-chart-3"></i>
+                    <span>Music Profile</span>
+                </button>
+                <button class="nav-item" data-section="online-search">
+                    <i data-lucide="globe"></i>
+                    <span>Online Music</span>
+                </button>
+            </nav>
+
+            <!-- Sidebar Online Music Search Widget -->
+            <div class="sidebar-search-widget">
+                <div class="widget-header">
+                    <i data-lucide="globe"></i>
+                    <span>Search Online</span>
+                </div>
+                <div class="widget-search-box">
+                    <input type="text" id="sidebar-api-search" placeholder="Quick search..." onkeyup="handleSidebarSearch(event)">
+                </div>
+                <div class="widget-results" id="sidebar-search-results">
+                    <span class="widget-placeholder">Search & play on the side...</span>
+                </div>
+            </div>
+
+            <div class="sidebar-footer">
+                <div class="user-profile">
+                    <div class="avatar" id="user-avatar">U</div>
+                    <div class="user-info">
+                        <span class="user-name" id="user-display-name">Loading...</span>
+                        <span class="user-role">Listener</span>
+                    </div>
+                </div>
+                <button onclick="handleLogout()" class="logout-btn" title="Sign Out">
+                    <i data-lucide="log-out"></i>
+                </button>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="app-content">
+            <!-- App Header -->
+            <header class="content-header">
+                <div class="header-search">
+                    <div class="search-box">
+                        <i data-lucide="search"></i>
+                        <input type="text" id="global-search" placeholder="Search tracks, artists, albums..." onkeyup="handleGlobalSearch(event)">
+                    </div>
+                </div>
+                <div class="header-actions">
+                    <button class="btn btn-secondary" onclick="openCreatePlaylistModal()">
+                        <i data-lucide="plus"></i>
+                        <span>Create Playlist</span>
+                    </button>
+                    <div class="system-time">
+                        <i data-lucide="clock"></i>
+                        <span id="current-time">12:00 PM</span>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Scrollable Sections Wrapper -->
+            <div class="sections-container">
+                
+                <!-- SECTION: DASHBOARD -->
+                <section id="section-dashboard" class="content-section">
+                    <div class="welcome-banner glass-panel">
+                        <div class="banner-content">
+                            <span class="badge">AI-POWERED</span>
+                            <h1>Welcome to BeatStream, <span class="text-gradient-purple" id="welcome-username">User</span>!</h1>
+                            <p>Get ready to experience recommendations tailored to your taste. Rate a few songs, compile playlists, and watch the recommender update live.</p>
+                            <button class="btn btn-primary" onclick="navigateToSection('recommendations')">
+                                <i data-lucide="sparkles"></i>
+                                <span>Get Recommendations</span>
+                            </button>
+                        </div>
+                        <div class="banner-illustration">
+                            <!-- Visual placeholder/audio animation -->
+                            <div class="visual-bars">
+                                <span></span><span></span><span></span><span></span><span></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="stats-grid">
+                        <div class="stat-card glass-panel">
+                            <div class="stat-icon purple-glow"><i data-lucide="star"></i></div>
+                            <div class="stat-details">
+                                <h3 id="stat-ratings-count">0</h3>
+                                <p>Tracks Rated</p>
+                            </div>
+                        </div>
+                        <div class="stat-card glass-panel">
+                            <div class="stat-icon cyan-glow"><i data-lucide="list-music"></i></div>
+                            <div class="stat-details">
+                                <h3 id="stat-playlists-count">0</h3>
+                                <p>Playlists Created</p>
+                            </div>
+                        </div>
+                        <div class="stat-card glass-panel">
+                            <div class="stat-icon pink-glow"><i data-lucide="music-2"></i></div>
+                            <div class="stat-details">
+                                <h3 id="stat-favorite-genre">-</h3>
+                                <p>Favorite Genre</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Spotlights Row -->
+                    <div class="spotlight-section glass-panel" style="margin-top: 25px; padding: 20px;">
+                        <div class="column-header" style="margin-bottom: 15px;">
+                            <h2 style="display: flex; align-items: center; gap: 8px; font-size: 1.15rem; font-weight: 700; color: var(--text-primary);">
+                                <i data-lucide="sparkles" style="color: var(--secondary); width: 20px; height: 20px;"></i>
+                                <span>Artist Spotlight: Honey Singh & Karan Aujla</span>
+                            </h2>
+                        </div>
+                        <div class="songs-grid" id="dashboard-spotlight-list" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 15px;">
+                            <p class="loading-placeholder">Loading spotlight hits...</p>
+                        </div>
+                    </div>
+
+                    <div class="dashboard-columns">
+                        <!-- Left: Quick Recommendations -->
+                        <div class="column-left glass-panel">
+                            <div class="column-header">
+                                <h2>Recommended for You</h2>
+                                <button class="btn-text" onclick="navigateToSection('recommendations')">View All</button>
+                            </div>
+                            <div class="songs-list" id="dashboard-recs-list">
+                                <!-- Loading state / Seeded songs -->
+                                <p class="loading-placeholder">Rate some tracks to generate custom recommendation seeds...</p>
+                            </div>
+                        </div>
+
+                        <!-- Right: Recently Rated -->
+                        <div class="column-right glass-panel">
+                            <div class="column-header">
+                                <h2>Your Top Rated Tracks</h2>
+                                <button class="btn-text" onclick="navigateToSection('discover')">Explore More</button>
+                            </div>
+                            <div class="songs-list" id="dashboard-recent-ratings">
+                                <p class="loading-placeholder">No tracks rated yet. Go to Discover and rate songs!</p>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- SECTION: DISCOVER -->
+                <section id="section-discover" class="content-section hidden">
+                    <div class="section-title-wrapper">
+                        <div>
+                            <h1>Discover Tracks</h1>
+                            <p>Explore our catalog, search for songs, and rate them to update your music profile.</p>
+                        </div>
+                        <div class="filter-controls">
+                            <select id="genre-filter" class="custom-select" onchange="loadDiscoverTracks(true)">
+                                <option value="">All Genres</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="tracks-container glass-panel">
+                        <div class="table-responsive">
+                            <table class="tracks-table">
+                                <thead>
+                                    <tr>
+                                        <th style="width: 50px;"></th>
+                                        <th>Track Title</th>
+                                        <th>Artist</th>
+                                        <th>Album</th>
+                                        <th>Genre</th>
+                                        <th>Duration</th>
+                                        <th>Your Rating</th>
+                                        <th style="width: 100px;">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="discover-tracks-list">
+                                    <!-- Song rows populated dynamically -->
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="pagination">
+                            <button id="prev-page" class="btn btn-icon" onclick="changePage(-1)"><i data-lucide="chevron-left"></i></button>
+                            <span id="page-info">Page 1 of 5</span>
+                            <button id="next-page" class="btn btn-icon" onclick="changePage(1)"><i data-lucide="chevron-right"></i></button>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- SECTION: AI RECOMMENDER -->
+                <section id="section-recommendations" class="content-section hidden">
+                    <div class="section-title-wrapper">
+                        <div>
+                            <h1>AI Recommender Console</h1>
+                            <p>Choose an algorithm mode to query personalized music suggestions.</p>
+                        </div>
+                        
+                        <div class="algo-selector-pills">
+                            <button class="algo-pill active" data-algo="content" onclick="selectAlgo('content')">
+                                <i data-lucide="brain-circuit"></i>
+                                <span>Content-Based (Audio & Genre)</span>
+                            </button>
+                            <button class="algo-pill" data-algo="collaborative" onclick="selectAlgo('collaborative')">
+                                <i data-lucide="users-round"></i>
+                                <span>Collaborative Filtering (Community)</span>
+                            </button>
+                            <button class="algo-pill" data-algo="popularity" onclick="selectAlgo('popularity')">
+                                <i data-lucide="trending-up"></i>
+                                <span>Trending & Popular</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Tuner Settings (Glass Panel) -->
+                    <div class="tuner-panel glass-panel" id="tuner-panel">
+                        <div class="tuner-header">
+                            <i data-lucide="sliders"></i>
+                            <h3>Recommendation Explanation</h3>
+                        </div>
+                        <p id="algo-description">
+                            Analyzing the songs you rated 4 or 5 stars to calculate your ideal <strong>danceability</strong>, <strong>energy</strong>, and <strong>tempo</strong>. Cross-references features with our catalog using Cosine Similarity.
+                        </p>
+                    </div>
+
+                    <div class="recommendations-results" id="recs-grid">
+                        <!-- Cards populated dynamically -->
+                    </div>
+                </section>
+
+                <!-- SECTION: PLAYLISTS -->
+                <section id="section-playlists" class="content-section hidden">
+                    <div class="section-title-wrapper">
+                        <div>
+                            <h1>My Playlists</h1>
+                            <p>Organize your favorite music into custom mixes.</p>
+                        </div>
+                        <button class="btn btn-primary" onclick="openCreatePlaylistModal()">
+                            <i data-lucide="plus"></i>
+                            <span>Create Playlist</span>
+                        </button>
+                    </div>
+
+                    <div class="playlists-layout">
+                        <!-- Left: List of Playlists -->
+                        <div class="playlists-list-panel glass-panel">
+                            <h3>Playlists</h3>
+                            <div class="playlists-list" id="playlists-sidebar-list">
+                                <!-- Populated dynamically -->
+                                <p class="loading-placeholder">No playlists created yet.</p>
+                            </div>
+                        </div>
+
+                        <!-- Right: Playlist Songs View -->
+                        <div class="playlist-details-panel glass-panel" id="playlist-details-panel">
+                            <div class="playlist-details-header" id="playlist-info-header">
+                                <div class="playlist-artwork">
+                                    <i data-lucide="music-3"></i>
+                                </div>
+                                <div class="playlist-meta">
+                                    <span class="playlist-badge">PLAYLIST</span>
+                                    <h2 id="current-playlist-name">Select a Playlist</h2>
+                                    <p id="current-playlist-stats">0 tracks • Created recently</p>
+                                </div>
+                                <button class="btn btn-danger btn-icon" id="delete-playlist-btn" onclick="deleteCurrentPlaylist()">
+                                    <i data-lucide="trash-2"></i>
+                                </button>
+                            </div>
+
+                            <div class="table-responsive">
+                                <table class="tracks-table">
+                                    <thead>
+                                        <tr>
+                                            <th style="width: 50px;"></th>
+                                            <th>Track Title</th>
+                                            <th>Artist</th>
+                                            <th>Album</th>
+                                            <th>Genre</th>
+                                            <th style="width: 80px;"></th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="playlist-songs-list">
+                                        <tr>
+                                            <td colspan="6" class="text-center" style="padding: 40px; color: var(--text-muted);">
+                                                Select a playlist on the left to view tracks.
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- SECTION: MUSIC PROFILE / ANALYTICS -->
+                <section id="section-analytics" class="content-section hidden">
+                    <div class="section-title-wrapper">
+                        <div>
+                            <h1>Your Music Profile</h1>
+                            <p>Data visualization of your listening taste and acoustic features preferences.</p>
+                        </div>
+                    </div>
+
+                    <div class="analytics-layout">
+                        <div class="analytics-row-1">
+                            <!-- Chart: Genre breakdown -->
+                            <div class="chart-card glass-panel">
+                                <h3>Top Genres Distribution</h3>
+                                <p class="chart-subtitle">Calculated based on your rated songs</p>
+                                <div class="chart-container">
+                                    <canvas id="genreChart"></canvas>
+                                </div>
+                            </div>
+                            <!-- Chart: Acoustic profile comparison -->
+                            <div class="chart-card glass-panel">
+                                <h3>Acoustic Feature Preferences</h3>
+                                <p class="chart-subtitle">Average danceability, energy, and tempo (normalized)</p>
+                                <div class="chart-container">
+                                    <canvas id="featuresChart"></canvas>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="taste-profile-summary glass-panel">
+                            <h3>Acoustic Preference Analysis</h3>
+                            <div class="taste-analysis-content" id="taste-analysis-text">
+                                <p>Rate more songs to unlock a detailed breakdown of your acoustic preference profile!</p>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- SECTION: ONLINE MUSIC SEARCH (API) -->
+                <section id="section-online-search" class="content-section hidden">
+                    <div class="section-title-wrapper">
+                        <div>
+                            <h1>Online Music Explorer</h1>
+                            <p>Search, stream, and discover millions of tracks from the iTunes library instantly.</p>
+                        </div>
+                        <div class="search-box glass-panel" style="width: 350px; display: flex; align-items: center; padding: 6px 12px; border-radius: var(--border-radius-md); border: 1px solid var(--border-glass);">
+                            <i data-lucide="search" style="color: var(--text-muted); margin-right: 8px;"></i>
+                            <input type="text" id="api-search-input" placeholder="Search song, artist, genre..." style="background: transparent; border: none; outline: none; color: var(--text-primary); width: 100%; font-size: 0.9rem;" onkeyup="handleAPISearch(event)">
+                            <button class="btn btn-primary" onclick="performAPISearch()" style="padding: 4px 10px; font-size: 0.8rem; border-radius: var(--border-radius-sm); margin-left: 8px;">Search</button>
+                        </div>
+                    </div>
+
+                    <div class="tracks-container glass-panel" style="margin-top: 20px; padding: 20px; min-height: 400px; display: flex; flex-direction: column; justify-content: flex-start;">
+                        <div class="songs-grid" id="api-search-results" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 20px; width: 100%;">
+                            <!-- Dynamically populated card search results -->
+                            <div style="grid-column: 1 / -1; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 300px; color: var(--text-muted); text-align: center;">
+                                <i data-lucide="music" style="width: 48px; height: 48px; margin-bottom: 12px; opacity: 0.5;"></i>
+                                <h3>Search the Global Library</h3>
+                                <p style="max-width: 400px; margin-top: 4px; font-size: 0.9rem;">Type an artist name, song title, or genre above to discover and stream preview tracks directly in the player.</p>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+            </div>
+        </main>
+
+        <!-- Simulated Audio Player (Footer) -->
+        <footer class="app-player glass-panel">
+            <div class="player-track-info">
+                <div class="track-cover" id="player-cover">
+                    <i data-lucide="music-4"></i>
+                </div>
+                <div class="track-details">
+                    <span class="track-title" id="player-track-title">Not Playing</span>
+                    <div class="track-artist-row" style="display: flex; align-items: center; gap: 8px;">
+                        <span class="track-artist" id="player-track-artist">Select a track to start</span>
+                        <span class="volume-badge" id="player-track-volume" style="font-size: 0.7rem; padding: 2px 6px; background: rgba(255,255,255,0.08); border-radius: 4px; color: var(--secondary); display: none;">Vol: 80%</span>
+                    </div>
+                </div>
+                <button class="fav-btn" onclick="togglePlayerFavorite()" id="player-fav-btn">
+                    <i data-lucide="heart"></i>
+                </button>
+            </div>
+
+            <div class="player-controls">
+                <div class="controls-row">
+                    <button class="control-btn" title="Shuffle" onclick="unimplementedAlert()"><i data-lucide="shuffle"></i></button>
+                    <button class="control-btn" title="Previous" onclick="playPrevTrack()"><i data-lucide="skip-back"></i></button>
+                    <button class="control-btn play-pause-btn" id="player-play-btn" title="Play/Pause" onclick="togglePlayState()">
+                        <i data-lucide="play" id="player-play-icon"></i>
+                    </button>
+                    <button class="control-btn" title="Next" onclick="playNextTrack()"><i data-lucide="skip-forward"></i></button>
+                    <button class="control-btn" title="Repeat" onclick="unimplementedAlert()"><i data-lucide="repeat"></i></button>
+                </div>
+                <div class="progress-row">
+                    <span id="player-current-time">0:00</span>
+                    <div class="progress-bar-wrapper" onclick="seekPlayer(event)">
+                        <div class="progress-bar-bg">
+                            <div class="progress-bar-fill" id="player-progress-fill"></div>
+                        </div>
+                    </div>
+                    <span id="player-total-time">0:00</span>
+                </div>
+            </div>
+
+            <div class="player-extra">
+                <!-- Live HTML5 Audio Wave Visualizer -->
+                <div class="visualizer-wrapper">
+                    <canvas id="visualizer-canvas" width="120" height="40"></canvas>
+                </div>
+                <div class="volume-control">
+                    <i data-lucide="volume-2" id="volume-icon"></i>
+                    <input type="range" min="0" max="100" value="80" class="volume-slider" oninput="adjustVolume(this.value)">
+                    <span id="volume-level" style="font-size: 0.75rem; min-width: 30px; color: var(--text-muted); margin-left: 5px;">80%</span>
+                </div>
+            </div>
+        </footer>
+    </div>
+
+    <!-- Create Playlist Modal -->
+    <div id="playlist-modal" class="modal-overlay hidden">
+        <div class="modal-card glass-panel">
+            <div class="modal-header">
+                <h3>Create New Playlist</h3>
+                <button class="modal-close" onclick="closeCreatePlaylistModal()"><i data-lucide="x"></i></button>
+            </div>
+            <div class="modal-body">
+                <div class="input-group">
+                    <label for="playlist-name-input">Playlist Name</label>
+                    <div class="input-wrapper">
+                        <i data-lucide="music-3"></i>
+                        <input type="text" id="playlist-name-input" placeholder="e.g., Chill Vibes, Midnight Drive...">
+                    </div>
+                </div>
+                <div id="playlist-modal-error" class="error-text hidden"></div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeCreatePlaylistModal()">Cancel</button>
+                <button class="btn btn-primary" onclick="submitCreatePlaylist()">Create</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add To Playlist Modal -->
+    <div id="add-to-playlist-modal" class="modal-overlay hidden">
+        <div class="modal-card glass-panel">
+            <div class="modal-header">
+                <h3>Add to Playlist</h3>
+                <button class="modal-close" onclick="closeAddToPlaylistModal()"><i data-lucide="x"></i></button>
+            </div>
+            <div class="modal-body">
+                <p>Select a playlist to add <strong id="add-track-title">Track</strong> by <span id="add-track-artist">Artist</span>:</p>
+                <div class="playlists-options-list" id="modal-playlists-list">
+                    <!-- Populated dynamically -->
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeAddToPlaylistModal()">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Simulated Google Account Selector Modal -->
+    <div id="google-modal" class="modal-overlay hidden">
+        <div class="modal-card glass-panel" style="max-width: 380px; padding: 25px;">
+            <div class="auth-header" style="margin-bottom: 20px;">
+                <div class="logo" style="font-size: 1.4rem; justify-content: center; margin-bottom: 10px;">
+                    <svg viewBox="0 0 24 24" width="24" height="24" style="margin-right: 8px; vertical-align: middle;">
+                        <path fill="#EA4335" d="M12 5.04c1.66 0 3.2.57 4.38 1.69l3.27-3.27C17.68 1.54 14.98 1 12 1 7.35 1 3.37 3.65 1.41 7.56l3.89 3.01C6.27 7.74 8.92 5.04 12 5.04z"/>
+                        <path fill="#4285F4" d="M23.49 12.27c0-.81-.07-1.59-.2-2.36H12v4.51h6.43c-.28 1.44-1.09 2.67-2.31 3.49l3.6 2.79c2.1-1.94 3.3-4.8 3.3-8.43z"/>
+                        <path fill="#FBBC05" d="M5.3 14.54c-.24-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29L1.41 6.94C.51 8.74 0 10.74 0 12.86s.51 4.12 1.41 5.92l3.89-3.24z"/>
+                        <path fill="#34A853" d="M12 23c3.24 0 5.97-1.09 7.96-2.96l-3.6-2.79c-1.1.74-2.51 1.18-4.36 1.18-3.08 0-5.73-2.7-6.7-5.51l-3.89 3.01C3.37 20.35 7.35 23 12 23z"/>
+                    </svg>
+                    <span>Sign in with Google</span>
+                </div>
+                <p>Choose a mock account to continue to BeatStream</p>
+            </div>
+            <div class="playlists-options-list" style="max-height: 250px; display: flex; flex-direction: column; gap: 8px;">
+                <button class="playlist-option-btn" onclick="selectMockGoogleAccount('John Doe', 'john.doe@gmail.com', '109283749201')">
+                    <div style="display: flex; flex-direction: column; text-align: left;">
+                        <strong style="color: var(--text-primary); font-size: 0.85rem;">John Doe</strong>
+                        <span style="font-size: 0.75rem; color: var(--text-muted); margin-top: 2px;">john.doe@gmail.com</span>
+                    </div>
+                    <i data-lucide="chevron-right" style="width: 16px; height: 16px;"></i>
+                </button>
+                <button class="playlist-option-btn" onclick="selectMockGoogleAccount('Jane Smith', 'jane.smith@gmail.com', '987349102384')">
+                    <div style="display: flex; flex-direction: column; text-align: left;">
+                        <strong style="color: var(--text-primary); font-size: 0.85rem;">Jane Smith</strong>
+                        <span style="font-size: 0.75rem; color: var(--text-muted); margin-top: 2px;">jane.smith@gmail.com</span>
+                    </div>
+                    <i data-lucide="chevron-right" style="width: 16px; height: 16px;"></i>
+                </button>
+                <button class="playlist-option-btn" onclick="selectMockGoogleAccount('Developer Test', 'dev.test@gmail.com', '773948501928')">
+                    <div style="display: flex; flex-direction: column; text-align: left;">
+                        <strong style="color: var(--text-primary); font-size: 0.85rem;">Developer Test</strong>
+                        <span style="font-size: 0.75rem; color: var(--text-muted); margin-top: 2px;">dev.test@gmail.com</span>
+                    </div>
+                    <i data-lucide="chevron-right" style="width: 16px; height: 16px;"></i>
+                </button>
+            </div>
+            <div class="modal-footer" style="margin-top: 20px; border-top: 1px solid var(--border-glass); padding-top: 15px;">
+                <button class="btn btn-secondary btn-full" onclick="closeGoogleModal()">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Real HTML5 Audio Element -->
+    <audio id="real-audio" crossorigin="anonymous"></audio>
+
+    <script src="/static/app.js?v=8"></script>
+</body>
+</html>
